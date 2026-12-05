@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Školní závady — proposed partner REST contract",
-    "version": "1.0.0",
-    "description": "PROPOSAL, not yet agreed with partner team. Browser client only in this repository. Partner implements REST API, authentication, authorization and database. All timestamps: ISO 8601 UTC. Entities include complete user objects and history. Filters, priority, dashboard totals and pagination run in the client."
+    "version": "1.1.0",
+    "description": "PROPOSED contract, awaiting agreement with partner. Public report list/detail; authentication for writes. No demo or offline snapshots. Partner implements REST API, SQLite and authentication. Dates ISO 8601 UTC. Client computes filters, pagination and repair priority."
   },
   "servers": [
     {
@@ -113,7 +113,7 @@
             }
           },
           "503": {
-            "description": "Partner unavailable; client offers read-only session snapshot.",
+            "description": "Partner unavailable; client hides the list and shows a connection error.",
             "content": {
               "application/json": {
                 "schema": {
@@ -189,7 +189,7 @@
             }
           },
           "503": {
-            "description": "Partner unavailable; client offers read-only session snapshot.",
+            "description": "Partner unavailable; client hides the list and shows a connection error.",
             "content": {
               "application/json": {
                 "schema": {
@@ -250,7 +250,7 @@
             }
           },
           "503": {
-            "description": "Partner unavailable; client offers read-only session snapshot.",
+            "description": "Partner unavailable; client hides the list and shows a connection error.",
             "content": {
               "application/json": {
                 "schema": {
@@ -266,7 +266,7 @@
       "get": {
         "operationId": "listReports",
         "summary": "Complete authorized school snapshot, maximum 2000 reports",
-        "description": "Return all authorized reports including resolved with history in one consistent response. No server pagination in v1. Never silently truncate; for more than 2000 records agree a paginated v2 first. Frontend computes filters, priority order, totals and 8-row pagination.",
+        "description": "Public complete school snapshot, maximum 2000 reports. Do not silently truncate. Client filters, sorts and paginates locally. Return only public user references (id,name); never emails, password hashes, token hashes or session data.",
         "responses": {
           "200": {
             "description": "Complete snapshot",
@@ -300,26 +300,6 @@
               }
             }
           },
-          "401": {
-            "description": "Invalid credentials, missing or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Role is not authorized.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Too many requests; wait before retrying.",
             "content": {
@@ -331,7 +311,7 @@
             }
           },
           "503": {
-            "description": "Partner unavailable; client offers read-only session snapshot.",
+            "description": "API unavailable: client hides the list and shows a connection error. No cached fallback.",
             "content": {
               "application/json": {
                 "schema": {
@@ -340,7 +320,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       },
       "post": {
         "operationId": "createReport",
@@ -495,7 +476,7 @@
             }
           },
           "503": {
-            "description": "Partner unavailable; client offers read-only session snapshot.",
+            "description": "Partner unavailable; client hides the list and shows a connection error.",
             "content": {
               "application/json": {
                 "schema": {
@@ -550,26 +531,6 @@
               }
             }
           },
-          "401": {
-            "description": "Invalid credentials, missing or expired token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Role is not authorized.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "404": {
             "description": "Report does not exist",
             "content": {
@@ -591,7 +552,7 @@
             }
           },
           "503": {
-            "description": "Partner unavailable; client offers read-only session snapshot.",
+            "description": "API unavailable: client hides the list and shows a connection error. No cached fallback.",
             "content": {
               "application/json": {
                 "schema": {
@@ -600,7 +561,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/reports/{id}/status": {
@@ -751,7 +713,113 @@
             }
           },
           "503": {
-            "description": "Partner unavailable; client offers read-only session snapshot.",
+            "description": "Partner unavailable; client hides the list and shows a connection error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "operationId": "register",
+        "security": [],
+        "summary": "Create ordinary reporting account and log in",
+        "description": "Validate name, email and password. Server assigns teacher role unconditionally; ignore/reject any submitted role. Technician/admin accounts are provisioned by school administrator, never by public registration. Hash passwords server-side with a maintained password-hashing library. Rate-limit registration/login. Return fresh opaque access token and full current user.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "email",
+                  "password"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 128
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Token stored in sessionStorage. Use short server expiry, e.g. 1 hour.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "accessToken",
+                    "user"
+                  ],
+                  "properties": {
+                    "accessToken": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email already registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; error.fields maps input names to messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests; wait before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "API unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -880,15 +948,13 @@
             "minimum": 1
           },
           "reporter": {
-            "$ref": "#/components/schemas/User"
+            "$ref": "#/components/schemas/ReportUser"
           },
           "assignedTo": {
             "type": "object",
             "required": [
               "id",
-              "name",
-              "email",
-              "role"
+              "name"
             ],
             "properties": {
               "id": {
@@ -899,18 +965,6 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 100
-              },
-              "email": {
-                "type": "string",
-                "format": "email"
-              },
-              "role": {
-                "type": "string",
-                "enum": [
-                  "teacher",
-                  "caretaker",
-                  "admin"
-                ]
               }
             },
             "nullable": true
@@ -952,7 +1006,7 @@
                   "format": "date-time"
                 },
                 "actor": {
-                  "$ref": "#/components/schemas/User"
+                  "$ref": "#/components/schemas/ReportUser"
                 },
                 "note": {
                   "type": "string",
@@ -994,6 +1048,24 @@
                 }
               }
             }
+          }
+        }
+      },
+      "ReportUser": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
           }
         }
       }

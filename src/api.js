@@ -53,6 +53,18 @@ export class ApiRepository {
   }
   async login(email, password) {
     const data = await this.request('/auth/login', { method: 'POST', body: { email, password }, auth: false });
+    return this.acceptSession(data);
+  }
+  async register(name, email, password) {
+    try {
+      const data = await this.request('/auth/register', { method: 'POST', body: { name, email, password }, auth: false });
+      return this.acceptSession(data);
+    } catch (error) {
+      if (error.status === 409) error.message = 'Účet s tímto e-mailem již existuje. Přihlaste se.';
+      throw error;
+    }
+  }
+  acceptSession(data) {
     if (typeof data?.accessToken !== 'string' || !data.accessToken || !isUser(data.user)) throw new ApiError('API vrátilo neplatnou odpověď přihlášení.', 0, 'INVALID_RESPONSE');
     this.token = data.accessToken;
     this.storage.setItem(this.tokenKey, this.token);
@@ -67,11 +79,11 @@ export class ApiRepository {
     return data.report;
   }
   async list() {
-    const data = await this.request('/reports');
+    const data = await this.request('/reports', { auth: false });
     if (!Array.isArray(data?.items) || data.items.length > 2000 || !data.items.every(isReport) || new Set(data.items.map(r => r.id)).size !== data.items.length) throw new ApiError('API vrátilo neplatný seznam závad. Zkontrolujte kontrakt (nejvýše 2000 záznamů, jedinečná ID).', 0, 'INVALID_RESPONSE');
     return data.items;
   }
-  async get(id) { return this.checkReport(await this.request(`/reports/${encodeURIComponent(id)}`)); }
+  async get(id) { return this.checkReport(await this.request(`/reports/${encodeURIComponent(id)}`, { auth: false })); }
   async create(input, photo) {
     const body = new FormData();
     for (const [key, value] of Object.entries(input)) body.append(key, value);

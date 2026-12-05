@@ -64,13 +64,14 @@ export function validateTransition(report, next, user, note = '') {
 export function isUser(user) {
   return user && typeof user.id === 'string' && typeof user.name === 'string' && typeof user.email === 'string' && Object.hasOwn(ROLES, user.role);
 }
+function isActor(actor) { return actor && typeof actor.id === 'string' && typeof actor.name === 'string'; }
 export function isReport(r) {
   return r && typeof r.id === 'string' && Number.isInteger(r.version) && r.version > 0 &&
     typeof r.title === 'string' && typeof r.description === 'string' && typeof r.location === 'string' &&
     Object.hasOwn(CATEGORIES, r.category) && Object.hasOwn(STATUSES, r.status) && Object.hasOwn(PRIORITIES, r.priority) &&
-    isUser(r.reporter) && (r.assignedTo === null || isUser(r.assignedTo)) &&
+    isActor(r.reporter) && (r.assignedTo === null || isActor(r.assignedTo)) &&
     Number.isFinite(Date.parse(r.createdAt)) && Number.isFinite(Date.parse(r.updatedAt)) &&
     Number.isFinite(Date.parse(r.openedAt)) && (r.photoUrl === null || typeof r.photoUrl === 'string') &&
     Array.isArray(r.history) && r.history.every(h => h && Object.hasOwn(STATUSES, h.status) &&
-      isUser(h.actor) && Number.isFinite(Date.parse(h.at)) && typeof h.note === 'string');
+      isActor(h.actor) && Number.isFinite(Date.parse(h.at)) && typeof h.note === 'string');
 }

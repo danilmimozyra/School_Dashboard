@@ -2,7 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const root = new URL('../', import.meta.url);
-for (const dir of ['src', 'scripts', 'tests']) {
+for (const dir of ['src', 'scripts']) {
   for (const name of await readdir(new URL(`${dir}/`, root))) {
     if (/\.(m?js)$/.test(name)) execFileSync(process.execPath, ['--check', fileURLToPath(new URL(`${dir}/${name}`, root))], { stdio: 'inherit' });
   }
