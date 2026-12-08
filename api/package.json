@@ -1,0 +1,28 @@
+{
+  "name": "skolni-zavady-api",
+  "version": "1.0.0",
+  "description": "REST API pro projekt Školní závady (Express + SQLite)",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "create-staff": "node --disable-warning=ExperimentalWarning scripts/create-staff.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/api.test.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "multer": "^2.5.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  }
+}
