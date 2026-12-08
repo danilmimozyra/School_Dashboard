@@ -1,51 +1,51 @@
 # Školní závady
 
-Простой клиент школьных поломок на HTML, CSS и JavaScript, без фреймворков и зависимостей. Интерфейс на чешском.
+Jednoduchý klient pro evidenci školních závad napsaný v HTML, CSS a JavaScriptu, bez frameworků a závislostí.
 
-## Запуск
+## Spuštění
 
-Нужен Node.js 22+. В PowerShell:
+Je potřeba Node.js 22+. V PowerShellu:
 
 ```powershell
 cd C:\Users\danyl\Documents\WA
 npm start
 ```
 
-Откройте http://127.0.0.1:5173. Установка пакетов не нужна. Другой порт: `npm start -- --port 5174`. Остановка: Ctrl+C.
+Otevřete http://127.0.0.1:5173. Instalace balíčků není nutná. Jiný port: `npm start -- --port 5174`. Zastavení: Ctrl+C.
 
-Нужен также **REST API второй пары**. По умолчанию клиент обращается к `http://localhost:3000/api/v1`. Адрес меняется через «Nastavení». Наш Node-сервер раздаёт только статические файлы и не реализует REST API.
+Dále je potřeba **REST API od druhé dvojice**. Ve výchozím nastavení se klient připojuje na `http://localhost:3000/api/v1`. Adresu lze změnit v části „Nastavení“. Náš server v Node.js pouze poskytuje statické soubory a REST API neimplementuje.
 
-## Поведение
+## Chování
 
-- Просмотр списка, карточек, поиск и фильтры доступны без регистрации.
-- Для новой заявки требуется аккаунт. Кнопка «Nahlásit závadu» предлагает вход или регистрацию; после успешного входа открывается форма.
-- Регистрация создаёт обычного пользователя. Техников назначает администратор на стороне API.
-- Техник берёт заявку в работу и закрывает её с описанием ремонта; повторное открытие требует объяснения.
-- Срочность и время ожидания определяют очередь ремонта. Фильтры и страницы по 8 записей считаются в браузере.
-- Фото JPG/PNG/WebP до 5 MiB отправляется вместе с заявкой на API.
-- При недоступности API список скрывается и выводится «Spojení se serverem nebylo navázáno». Есть кнопка повторного подключения.
+- Prohlížení seznamu, karet, vyhledávání a filtry jsou dostupné bez registrace.
+- Pro nové hlášení je potřeba účet. Tlačítko „Nahlásit závadu“ nabídne přihlášení nebo registraci; po úspěšném přihlášení se otevře formulář.
+- Registrace vytvoří běžného uživatele. Techniky jmenuje administrátor na straně API.
+- Technik převezme hlášení do řešení a uzavře ho s popisem opravy; opětovné otevření vyžaduje vysvětlení.
+- Pořadí oprav určuje naléhavost a doba čekání. Filtry a stránkování po 8 záznamech se počítají v prohlížeči.
+- Fotografie ve formátu JPG/PNG/WebP do 5 MiB se odesílá spolu s hlášením na API.
+- Pokud je API nedostupné, seznam se skryje a zobrazí se „Spojení se serverem nebylo navázáno“. K dispozici je tlačítko pro opětovné připojení.
 
-Деморежима, верхних статистических карточек, IndexedDB и показа сохранённых заявок при сбое больше нет. Старые демоданные прежней версии приложение не использует. Заявки и фотографии сохраняет API партнёра; клиент не создаёт локальных файлов базы.
+Demo režim, horní statistické karty, IndexedDB ani zobrazení uložených hlášení při výpadku už neexistují. Stará demo data z předchozí verze aplikace se nepoužívají. Hlášení a fotografie ukládá API partnera; klient nevytváří žádné lokální databázové soubory.
 
-## Учётные записи и токены
+## Účty a tokeny
 
-API выдаёт **случайный непрозрачный Bearer-токен** после входа или регистрации. Это предложение контракта, а не уже реализованный сервер. Клиент отправляет оригинал токена в Authorization и хранит его в sessionStorage вкладки, отдельно для каждого API-адреса. Пароли не сохраняются.
+API po přihlášení nebo registraci vydá **náhodný neprůhledný Bearer token**. Jde o návrh kontraktu, nikoli o již hotový server. Klient posílá původní token v hlavičce Authorization a ukládá ho do sessionStorage karty prohlížeče, zvlášť pro každou adresu API. Hesla se neukládají.
 
-На сервере предлагается хранить только **хеш токена** вместе с пользователем и сроком действия. Токен генерируется при входе, а не берётся в открытом виде из базы. API хеширует предъявленный токен, находит сессию и проверяет срок. Выход отзывает сессию. Это отдельная сущность от хеша пароля: пароль проверяется при входе, токен — при последующих запросах. JWT для такого проекта не нужен. Рекомендуемая предлагаемая длительность сессии — 1 час; окончательно согласовать с партнёром.
+Na serveru se navrhuje ukládat pouze **hash tokenu** spolu s uživatelem a dobou platnosti. Token se generuje při přihlášení a nebere se v čitelné podobě z databáze. API předložený token zahashuje, najde relaci a ověří její platnost. Odhlášení relaci zruší. Jde o samostatnou entitu oddělenou od hashe hesla: heslo se ověřuje při přihlášení, token při následujících požadavcích. JWT se pro takový projekt nehodí. Doporučená navrhovaná délka relace je 1 hodina; konečnou hodnotu je třeba dohodnout s partnerem.
 
-Публичные заявки возвращают только id и имя автора/участников истории. E-mail, хеши паролей и токенов в публичных ответах не передаются. Сервер обязан проверять права на каждую запись.
+Veřejná hlášení vracejí pouze id a jméno autora či účastníků historie. E-mail, hashe hesel a tokenů se ve veřejných odpovědích nepředávají. Server je povinen ověřovat oprávnění u každého zápisu.
 
-## Документация
+## Dokumentace
 
-- [OpenAPI 3.0.3, контракт v1.1](docs/openapi.json).
-- [Интеграция и разделение обязанностей](docs/integration.md).
-- [Механика и архитектура](docs/architecture.md).
-- [Предложение SQLite-схемы партнёру](docs/partner-schema.sql).
+- [OpenAPI 3.0.3, kontrakt v1.1](docs/openapi.json).
+- [Integrace a rozdělení odpovědností](docs/integration.md).
+- [Mechanika a architektura](docs/architecture.md).
+- [Návrh schématu SQLite pro partnera](docs/partner-schema.sql).
 
-Контракт **пока не согласован**. Реальная интеграция требует сервера второй пары с публичными GET и регистрацией; адрес партнёра не предоставлен. Доступность тестовой заглушки не подтверждает взаимодействие с их приложением.
+Kontrakt **zatím není odsouhlasen**. Skutečná integrace vyžaduje server druhé dvojice s veřejnými GET požadavky a registrací; adresa partnera nebyla poskytnuta. Dostupnost testovací náhrady nepotvrzuje spolupráci s jejich aplikací.
 
-## Проверка и структура
+## Kontrola a struktura
 
-`npm run check` проверяет синтаксис JavaScript и базовую структуру OpenAPI.
+`npm run check` kontroluje syntaxi JavaScriptu a základní strukturu OpenAPI.
 
-`src/app.js` — интерфейс, `src/domain.js` — правила и фильтры, `src/api.js` — HTTP-клиент, `src/styles.css` — стили. В `scripts/` находятся статический сервер и проверка, в `docs/` — документация. Локальный Git-репозиторий создан; удалённый репозиторий пары нужно добавить отдельно.
+`src/app.js` je rozhraní, `src/domain.js` pravidla a filtry, `src/api.js` HTTP klient, `src/styles.css` styly. Ve složce `scripts/` je statický server a kontrola, ve složce `docs/` dokumentace. Lokální repozitář Git je vytvořen; vzdálený repozitář dvojice je třeba přidat zvlášť.
