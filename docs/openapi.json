@@ -1,14 +1,14 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Školní závady — proposed partner REST contract",
+    "title": "Školní závady — dokumentace REST API",
     "version": "1.1.0",
-    "description": "PROPOSED contract, awaiting agreement with partner. Public report list/detail; authentication for writes. No demo or offline snapshots. Partner implements REST API, SQLite and authentication. Dates ISO 8601 UTC. Client computes filters, pagination and repair priority."
+    "description": "Lokální dokumentace rozhraní školního dashboardu. Všechny příklady jsou součástí tohoto souboru; nejsou načítány ze serveru.\n\n## Jak dokumentaci prohlížet\n\nRozbalte endpoint a v části Responses zvolte Example Value. Uvidíte ukázku odpovědi pro daný HTTP stav. Request body a Parameters popisují požadavek.\n\n**Pro prohlížení příkladů není potřeba spuštěný backend, přihlášení ani rozšíření prohlížeče.**\n\n**Try it out / Execute odesílá skutečný HTTP požadavek.** Tato funkce vyžaduje samostatně spuštěné API na uvedené adrese. Samotný JSON server nespouští a příklady automaticky nevrací. Bez serveru je chyba Failed to fetch očekávaná.\n\n## Pravidla aplikace\n\nSeznam a detail závady jsou veřejné. Vytvoření vyžaduje účet; stav mění pouze technik nebo administrátor. Registrace vytvoří roli teacher. Tokény, hesla, účty a závady v příkladech jsou smyšlené a neposkytují přístup.\n\nStavy: new → in_progress → resolved → new. Změna vyžaduje aktuální If-Match; dokončení a opětovné otevření vyžadují vysvětlení. Časy jsou ISO 8601 UTC. Filtry, řazení a stránkování počítá klient nad celým seznamem do 2000 záznamů.\n\nJde o návrh kontraktu v1.1.0 pro partnerskou dvojici. Skutečné API a SQLite implementuje partner. Při společném testování musí běžet oba servery; API musí povolit CORS pro původ klienta, případně https://editor.swagger.io při použití Execute v online editoru."
   },
   "servers": [
     {
       "url": "http://localhost:3000/api/v1",
-      "description": "Partner development server; configure in client settings"
+      "description": "Lokální partnerské API. Pouze adresa pro skutečné testování; pro čtení příkladů server není potřeba."
     }
   ],
   "security": [
@@ -21,7 +21,7 @@
       "post": {
         "operationId": "login",
         "security": [],
-        "summary": "Log in with an existing school account",
+        "summary": "Přihlásit se",
         "requestBody": {
           "required": true,
           "content": {
@@ -44,13 +44,17 @@
                     "maxLength": 128
                   }
                 }
+              },
+              "example": {
+                "email": "ucitel@example.com",
+                "password": "UkazkoveHeslo123!"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Token stored in sessionStorage. Use short server expiry, e.g. 1 hour.",
+            "description": "Úspěšný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
@@ -68,70 +72,113 @@
                       "$ref": "#/components/schemas/User"
                     }
                   }
+                },
+                "example": {
+                  "accessToken": "EXAMPLE_TOKEN_NOT_VALID_FOR_LOGIN",
+                  "user": {
+                    "id": "usr-001",
+                    "name": "Jan Novák",
+                    "email": "ucitel@example.com",
+                    "role": "teacher"
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid request.",
+            "description": "Neplatný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "Požadavek není platný."
+                  }
                 }
               }
             }
           },
           "401": {
-            "description": "Invalid credentials, missing or expired token.",
+            "description": "Přihlášení chybí, je neplatné nebo vypršelo.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_CREDENTIALS",
+                    "message": "Nesprávný e-mail nebo heslo."
+                  }
                 }
               }
             }
           },
           "403": {
-            "description": "Role is not authorized.",
+            "description": "Uživatel nemá oprávnění k této akci.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Tuto akci může provést pouze technik nebo administrátor."
+                  }
                 }
               }
             }
           },
           "429": {
-            "description": "Too many requests; wait before retrying.",
+            "description": "Příliš mnoho požadavků. Zkuste to později.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Příliš mnoho požadavků. Po chvíli to zkuste znovu."
+                  }
                 }
               }
             }
           },
           "503": {
-            "description": "Partner unavailable; client hides the list and shows a connection error.",
+            "description": "Server API je dočasně nedostupný.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "API je dočasně nedostupné. Zkuste to později."
+                  }
                 }
               }
             }
           }
-        }
+        },
+        "description": "Přijme e-mail a heslo existujícího účtu. Při úspěchu vrátí nový náhodný Bearer token a vlastní profil. Ukázkové údaje nejsou existující účet.",
+        "tags": [
+          "Účty"
+        ]
       }
     },
     "/auth/me": {
       "get": {
         "operationId": "getCurrentUser",
-        "summary": "Resolve token to current user",
+        "summary": "Získat vlastní profil",
         "responses": {
           "200": {
-            "description": "Current account",
+            "description": "Úspěšný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
@@ -144,132 +191,208 @@
                       "$ref": "#/components/schemas/User"
                     }
                   }
+                },
+                "example": {
+                  "user": {
+                    "id": "usr-001",
+                    "name": "Jan Novák",
+                    "email": "ucitel@example.com",
+                    "role": "teacher"
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid request.",
+            "description": "Neplatný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "Požadavek není platný."
+                  }
                 }
               }
             }
           },
           "401": {
-            "description": "Invalid credentials, missing or expired token.",
+            "description": "Přihlášení chybí, je neplatné nebo vypršelo.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Přihlaste se platnými údaji."
+                  }
                 }
               }
             }
           },
           "403": {
-            "description": "Role is not authorized.",
+            "description": "Uživatel nemá oprávnění k této akci.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Tuto akci může provést pouze technik nebo administrátor."
+                  }
                 }
               }
             }
           },
           "429": {
-            "description": "Too many requests; wait before retrying.",
+            "description": "Příliš mnoho požadavků. Zkuste to později.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Příliš mnoho požadavků. Po chvíli to zkuste znovu."
+                  }
                 }
               }
             }
           },
           "503": {
-            "description": "Partner unavailable; client hides the list and shows a connection error.",
+            "description": "Server API je dočasně nedostupný.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "API je dočasně nedostupné. Zkuste to později."
+                  }
                 }
               }
             }
           }
-        }
+        },
+        "description": "Vyžaduje platný Bearer token. Vrací profil aktuálního účtu, nikoli libovolného uživatele.",
+        "tags": [
+          "Účty"
+        ]
       }
     },
     "/auth/logout": {
       "post": {
         "operationId": "logout",
-        "summary": "Revoke current token",
+        "summary": "Odhlásit se",
         "responses": {
           "204": {
-            "description": "Token revoked. No response body."
+            "description": "Relace byla odvolána. Odpověď nemá tělo."
           },
           "400": {
-            "description": "Invalid request.",
+            "description": "Neplatný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "Požadavek není platný."
+                  }
                 }
               }
             }
           },
           "401": {
-            "description": "Invalid credentials, missing or expired token.",
+            "description": "Přihlášení chybí, je neplatné nebo vypršelo.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Přihlaste se platnými údaji."
+                  }
                 }
               }
             }
           },
           "403": {
-            "description": "Role is not authorized.",
+            "description": "Uživatel nemá oprávnění k této akci.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Tuto akci může provést pouze technik nebo administrátor."
+                  }
                 }
               }
             }
           },
           "429": {
-            "description": "Too many requests; wait before retrying.",
+            "description": "Příliš mnoho požadavků. Zkuste to později.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Příliš mnoho požadavků. Po chvíli to zkuste znovu."
+                  }
                 }
               }
             }
           },
           "503": {
-            "description": "Partner unavailable; client hides the list and shows a connection error.",
+            "description": "Server API je dočasně nedostupný.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "API je dočasně nedostupné. Zkuste to později."
+                  }
                 }
               }
             }
           }
-        }
+        },
+        "description": "Odvolá právě použitý Bearer token. Úspěšná odpověď má stav 204 a záměrně nemá JSON tělo.",
+        "tags": [
+          "Účty"
+        ]
       }
     },
     "/reports": {
       "get": {
         "operationId": "listReports",
-        "summary": "Complete authorized school snapshot, maximum 2000 reports",
-        "description": "Public complete school snapshot, maximum 2000 reports. Do not silently truncate. Client filters, sorts and paginates locally. Return only public user references (id,name); never emails, password hashes, token hashes or session data.",
+        "summary": "Získat veřejný seznam závad",
+        "description": "Bez přihlášení vrátí celý seznam v items, včetně vyřešených závad, nejvýše 2000 záznamů. Seznam se nesmí tiše zkrátit. Klient počítá filtry, řazení a stránky. Veřejné reference uživatelů obsahují jen id a name.",
         "responses": {
           "200": {
-            "description": "Complete snapshot",
+            "description": "Úspěšný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
@@ -286,47 +409,143 @@
                       }
                     }
                   }
+                },
+                "examples": {
+                  "withReports": {
+                    "summary": "Seznam se dvěma závadami",
+                    "value": {
+                      "items": [
+                        {
+                          "title": "Projektor se nezapne",
+                          "location": "Učebna 204",
+                          "description": "Projektor po zapnutí nereaguje. Napájecí kabel je připojený a zásuvka funguje.",
+                          "category": "equipment",
+                          "priority": "high",
+                          "id": "ZAV-001",
+                          "status": "new",
+                          "version": 1,
+                          "reporter": {
+                            "id": "usr-001",
+                            "name": "Jan Novák"
+                          },
+                          "assignedTo": null,
+                          "photoUrl": null,
+                          "createdAt": "2026-12-15T08:00:00Z",
+                          "updatedAt": "2026-12-15T08:00:00Z",
+                          "openedAt": "2026-12-15T08:00:00Z",
+                          "history": [
+                            {
+                              "status": "new",
+                              "at": "2026-12-15T08:00:00Z",
+                              "actor": {
+                                "id": "usr-001",
+                                "name": "Jan Novák"
+                              },
+                              "note": "Závada nahlášena."
+                            }
+                          ]
+                        },
+                        {
+                          "title": "Nesvítí světlo na chodbě",
+                          "location": "Chodba, 1. patro",
+                          "description": "Světlo u schodiště nesvítí ani po zapnutí vypínače.",
+                          "category": "lighting",
+                          "priority": "normal",
+                          "id": "ZAV-002",
+                          "status": "new",
+                          "version": 1,
+                          "reporter": {
+                            "id": "usr-001",
+                            "name": "Jan Novák"
+                          },
+                          "assignedTo": null,
+                          "photoUrl": "/media/ukazkova-zavada.jpg",
+                          "createdAt": "2026-12-15T08:00:00Z",
+                          "updatedAt": "2026-12-15T08:00:00Z",
+                          "openedAt": "2026-12-15T08:00:00Z",
+                          "history": [
+                            {
+                              "status": "new",
+                              "at": "2026-12-15T08:00:00Z",
+                              "actor": {
+                                "id": "usr-001",
+                                "name": "Jan Novák"
+                              },
+                              "note": "Závada nahlášena."
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "empty": {
+                    "summary": "Zatím nebyla nahlášena žádná závada",
+                    "value": {
+                      "items": []
+                    }
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid request.",
+            "description": "Neplatný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "Požadavek není platný."
+                  }
                 }
               }
             }
           },
           "429": {
-            "description": "Too many requests; wait before retrying.",
+            "description": "Příliš mnoho požadavků. Zkuste to později.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Příliš mnoho požadavků. Po chvíli to zkuste znovu."
+                  }
                 }
               }
             }
           },
           "503": {
-            "description": "API unavailable: client hides the list and shows a connection error. No cached fallback.",
+            "description": "Server API je dočasně nedostupný.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "API je dočasně nedostupné. Zkuste to později."
+                  }
                 }
               }
             }
           }
         },
-        "security": []
+        "security": [],
+        "tags": [
+          "Závady"
+        ]
       },
       "post": {
         "operationId": "createReport",
-        "summary": "Create report; all authenticated roles",
-        "description": "Atomic creation including optional photo and first history event. Trim input and validate on server. Derive reporter from token. Generate id, version=1, status=new, assignedTo=null; createdAt=openedAt=updatedAt=server clock. Initial event note: Závada nahlášena. No automatic write retries: after uncertain network results client asks user to refresh the list before trying again.",
+        "summary": "Nahlásit závadu",
+        "description": "Vyžaduje přihlášení. Přijme multipart/form-data s textovými poli a nepovinným photo. Autor, čas, ID a počáteční stav new pocházejí ze serveru. Po úspěšném uložení vrátí úplnou závadu. Fotografie a zápis tvoří jednu logickou operaci.",
         "requestBody": {
           "required": true,
           "content": {
@@ -344,17 +563,20 @@
                   "title": {
                     "type": "string",
                     "minLength": 5,
-                    "maxLength": 100
+                    "maxLength": 100,
+                    "example": "Projektor se nezapne"
                   },
                   "location": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 60
+                    "maxLength": 60,
+                    "example": "Učebna 204"
                   },
                   "description": {
                     "type": "string",
                     "minLength": 10,
-                    "maxLength": 2000
+                    "maxLength": 2000,
+                    "example": "Projektor po zapnutí nereaguje. Napájecí kabel je připojený a zásuvka funguje."
                   },
                   "category": {
                     "type": "string",
@@ -365,7 +587,8 @@
                       "plumbing",
                       "building",
                       "other"
-                    ]
+                    ],
+                    "example": "equipment"
                   },
                   "priority": {
                     "type": "string",
@@ -374,21 +597,29 @@
                       "normal",
                       "high",
                       "urgent"
-                    ]
+                    ],
+                    "example": "high"
                   },
                   "photo": {
                     "type": "string",
                     "format": "binary",
-                    "description": "Optional JPEG, PNG or WebP; maximum 5 MiB (5242880 bytes). Validate MIME, magic bytes AND image decode on server. Generate random safe filename."
+                    "description": "Nepovinný soubor JPG/PNG/WebP do 5 MiB. Na serveru ověřit velikost, MIME, signaturu i dekódování; jméno souboru generuje server. Prohlížení dokumentace žádný soubor nenahrává."
                   }
                 }
+              },
+              "example": {
+                "title": "Projektor se nezapne",
+                "location": "Učebna 204",
+                "description": "Projektor po zapnutí nereaguje. Napájecí kabel je připojený a zásuvka funguje.",
+                "category": "equipment",
+                "priority": "high"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Created complete entity",
+            "description": "Záznam byl vytvořen.",
             "content": {
               "application/json": {
                 "schema": {
@@ -401,97 +632,183 @@
                       "$ref": "#/components/schemas/Report"
                     }
                   }
+                },
+                "example": {
+                  "report": {
+                    "title": "Projektor se nezapne",
+                    "location": "Učebna 204",
+                    "description": "Projektor po zapnutí nereaguje. Napájecí kabel je připojený a zásuvka funguje.",
+                    "category": "equipment",
+                    "priority": "high",
+                    "id": "ZAV-001",
+                    "status": "new",
+                    "version": 1,
+                    "reporter": {
+                      "id": "usr-001",
+                      "name": "Jan Novák"
+                    },
+                    "assignedTo": null,
+                    "photoUrl": null,
+                    "createdAt": "2026-12-15T08:00:00Z",
+                    "updatedAt": "2026-12-15T08:00:00Z",
+                    "openedAt": "2026-12-15T08:00:00Z",
+                    "history": [
+                      {
+                        "status": "new",
+                        "at": "2026-12-15T08:00:00Z",
+                        "actor": {
+                          "id": "usr-001",
+                          "name": "Jan Novák"
+                        },
+                        "note": "Závada nahlášena."
+                      }
+                    ]
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid request.",
+            "description": "Neplatný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "Požadavek není platný."
+                  }
                 }
               }
             }
           },
           "401": {
-            "description": "Invalid credentials, missing or expired token.",
+            "description": "Přihlášení chybí, je neplatné nebo vypršelo.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Přihlaste se platnými údaji."
+                  }
                 }
               }
             }
           },
           "403": {
-            "description": "Role is not authorized.",
+            "description": "Uživatel nemá oprávnění k této akci.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Tuto akci může provést pouze technik nebo administrátor."
+                  }
                 }
               }
             }
           },
           "413": {
-            "description": "Photo exceeds 5 MiB",
+            "description": "Fotografie přesahuje 5 MiB.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PHOTO_TOO_LARGE",
+                    "message": "Fotografie smí mít nejvýše 5 MiB."
+                  }
                 }
               }
             }
           },
           "415": {
-            "description": "Unsupported image type",
+            "description": "Nepodporovaný formát fotografie.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Vyberte fotografii JPG, PNG nebo WebP."
+                  }
                 }
               }
             }
           },
           "422": {
-            "description": "Validation failed; error.fields maps input names to messages",
+            "description": "Chyba vyplněných údajů.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Zkontrolujte vyplněné údaje.",
+                    "fields": {
+                      "title": "Zadejte název o délce 5–100 znaků."
+                    }
+                  }
                 }
               }
             }
           },
           "429": {
-            "description": "Too many requests; wait before retrying.",
+            "description": "Příliš mnoho požadavků. Zkuste to později.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Příliš mnoho požadavků. Po chvíli to zkuste znovu."
+                  }
                 }
               }
             }
           },
           "503": {
-            "description": "Partner unavailable; client hides the list and shows a connection error.",
+            "description": "Server API je dočasně nedostupný.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "API je dočasně nedostupné. Zkuste to později."
+                  }
                 }
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Závady"
+        ]
       }
     },
     "/reports/{id}": {
       "get": {
         "operationId": "getReport",
-        "summary": "Get latest report before editing",
+        "summary": "Získat veřejný detail závady",
         "parameters": [
           {
             "name": "id",
@@ -499,12 +816,13 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "ZAV-001"
           }
         ],
         "responses": {
           "200": {
-            "description": "Current report",
+            "description": "Úspěšný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
@@ -517,59 +835,119 @@
                       "$ref": "#/components/schemas/Report"
                     }
                   }
+                },
+                "example": {
+                  "report": {
+                    "title": "Projektor se nezapne",
+                    "location": "Učebna 204",
+                    "description": "Projektor po zapnutí nereaguje. Napájecí kabel je připojený a zásuvka funguje.",
+                    "category": "equipment",
+                    "priority": "high",
+                    "id": "ZAV-001",
+                    "status": "new",
+                    "version": 1,
+                    "reporter": {
+                      "id": "usr-001",
+                      "name": "Jan Novák"
+                    },
+                    "assignedTo": null,
+                    "photoUrl": null,
+                    "createdAt": "2026-12-15T08:00:00Z",
+                    "updatedAt": "2026-12-15T08:00:00Z",
+                    "openedAt": "2026-12-15T08:00:00Z",
+                    "history": [
+                      {
+                        "status": "new",
+                        "at": "2026-12-15T08:00:00Z",
+                        "actor": {
+                          "id": "usr-001",
+                          "name": "Jan Novák"
+                        },
+                        "note": "Závada nahlášena."
+                      }
+                    ]
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid request.",
+            "description": "Neplatný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "Požadavek není platný."
+                  }
                 }
               }
             }
           },
           "404": {
-            "description": "Report does not exist",
+            "description": "Závada nebyla nalezena.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Závada s uvedeným ID neexistuje."
+                  }
                 }
               }
             }
           },
           "429": {
-            "description": "Too many requests; wait before retrying.",
+            "description": "Příliš mnoho požadavků. Zkuste to později.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Příliš mnoho požadavků. Po chvíli to zkuste znovu."
+                  }
                 }
               }
             }
           },
           "503": {
-            "description": "API unavailable: client hides the list and shows a connection error. No cached fallback.",
+            "description": "Server API je dočasně nedostupný.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "API je dočasně nedostupné. Zkuste to později."
+                  }
                 }
               }
             }
           }
         },
-        "security": []
+        "security": [],
+        "description": "Bez přihlášení vrátí jednu úplnou závadu v report včetně historie a aktuální verze.",
+        "tags": [
+          "Závady"
+        ]
       }
     },
     "/reports/{id}/status": {
       "patch": {
         "operationId": "changeReportStatus",
-        "summary": "Technician/admin transition with optimistic locking",
-        "description": "Server must enforce roles and state machine: new → in_progress → resolved → new. Resolving/reopening requires trimmed note of 5–1000 characters; taking over has optional note. in_progress/resolved assigns acting technician; reopening clears assignedTo and resets openedAt. Atomically verify If-Match, increment version, update updatedAt and append immutable history with authenticated actor and server time. Do not trust client actor/time. Invalid transitions return 409, stale version 412; no partial writes.",
+        "summary": "Změnit stav opravy",
+        "description": "Vyžaduje caretaker/admin a If-Match s aktuální verzí v uvozovkách, například \"1\". Povolené přechody: new → in_progress → resolved → new. Dokončení/opětovné otevření vyžaduje note 5–1000 znaků. Server atomicky ověří verzi, zvýší ji o 1 a přidá historii. Opětovné otevření resetuje openedAt a assignedTo; createdAt zůstává stejné.",
         "parameters": [
           {
             "name": "id",
@@ -577,17 +955,19 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "ZAV-001"
           },
           {
             "name": "If-Match",
             "in": "header",
             "required": true,
-            "description": "Quoted integer version, e.g. \"3\".",
+            "description": "Aktuální verze v uvozovkách. Musí odpovídat version poslední načtené závady.",
             "schema": {
               "type": "string",
               "pattern": "^\"[1-9][0-9]*\"$"
-            }
+            },
+            "example": "\"1\""
           }
         ],
         "requestBody": {
@@ -609,13 +989,36 @@
                     "maxLength": 1000
                   }
                 }
+              },
+              "examples": {
+                "takeOver": {
+                  "summary": "Převzetí nové závady",
+                  "value": {
+                    "status": "in_progress",
+                    "note": "Přebírám opravu projektoru."
+                  }
+                },
+                "resolve": {
+                  "summary": "Dokončení závady ve stavu in_progress",
+                  "value": {
+                    "status": "resolved",
+                    "note": "Vyměněn napájecí zdroj, projektor funguje."
+                  }
+                },
+                "reopen": {
+                  "summary": "Opětovné otevření vyřešené závady",
+                  "value": {
+                    "status": "new",
+                    "note": "Projektor se znovu nezapíná."
+                  }
+                }
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Updated entity with incremented version",
+            "description": "Úspěšný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
@@ -628,109 +1031,213 @@
                       "$ref": "#/components/schemas/Report"
                     }
                   }
+                },
+                "example": {
+                  "report": {
+                    "title": "Projektor se nezapne",
+                    "location": "Učebna 204",
+                    "description": "Projektor po zapnutí nereaguje. Napájecí kabel je připojený a zásuvka funguje.",
+                    "category": "equipment",
+                    "priority": "high",
+                    "id": "ZAV-001",
+                    "status": "in_progress",
+                    "version": 2,
+                    "reporter": {
+                      "id": "usr-001",
+                      "name": "Jan Novák"
+                    },
+                    "assignedTo": {
+                      "id": "usr-002",
+                      "name": "Pavel Dvořák"
+                    },
+                    "photoUrl": null,
+                    "createdAt": "2026-12-15T08:00:00Z",
+                    "updatedAt": "2026-12-15T09:00:00Z",
+                    "openedAt": "2026-12-15T08:00:00Z",
+                    "history": [
+                      {
+                        "status": "new",
+                        "at": "2026-12-15T08:00:00Z",
+                        "actor": {
+                          "id": "usr-001",
+                          "name": "Jan Novák"
+                        },
+                        "note": "Závada nahlášena."
+                      },
+                      {
+                        "status": "in_progress",
+                        "at": "2026-12-15T09:00:00Z",
+                        "actor": {
+                          "id": "usr-002",
+                          "name": "Pavel Dvořák"
+                        },
+                        "note": "Přebírám opravu projektoru."
+                      }
+                    ]
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid request.",
+            "description": "Neplatný požadavek.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "Zadejte If-Match s verzí v uvozovkách, například \"1\"."
+                  }
                 }
               }
             }
           },
           "401": {
-            "description": "Invalid credentials, missing or expired token.",
+            "description": "Přihlášení chybí, je neplatné nebo vypršelo.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Přihlaste se platnými údaji."
+                  }
                 }
               }
             }
           },
           "403": {
-            "description": "Role is not authorized.",
+            "description": "Uživatel nemá oprávnění k této akci.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Tuto akci může provést pouze technik nebo administrátor."
+                  }
                 }
               }
             }
           },
           "404": {
-            "description": "Report not found",
+            "description": "Závada nebyla nalezena.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Závada s uvedeným ID neexistuje."
+                  }
                 }
               }
             }
           },
           "409": {
-            "description": "State transition is not permitted",
+            "description": "Požadavek je v konfliktu s aktuálním stavem.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_TRANSITION",
+                    "message": "Tento přechod stavu není povolen."
+                  }
                 }
               }
             }
           },
           "412": {
-            "description": "Version changed; refresh detail",
+            "description": "Verze závady se mezitím změnila.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VERSION_CONFLICT",
+                    "message": "Závada se mezitím změnila. Načtěte její aktuální verzi."
+                  }
                 }
               }
             }
           },
           "422": {
-            "description": "Validation failed",
+            "description": "Chyba vyplněných údajů.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Zkontrolujte vyplněné údaje.",
+                    "fields": {
+                      "note": "Vysvětlení musí mít alespoň 5 znaků."
+                    }
+                  }
                 }
               }
             }
           },
           "429": {
-            "description": "Too many requests; wait before retrying.",
+            "description": "Příliš mnoho požadavků. Zkuste to později.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Příliš mnoho požadavků. Po chvíli to zkuste znovu."
+                  }
                 }
               }
             }
           },
           "503": {
-            "description": "Partner unavailable; client hides the list and shows a connection error.",
+            "description": "Server API je dočasně nedostupný.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "API je dočasně nedostupné. Zkuste to později."
+                  }
                 }
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Závady"
+        ]
       }
     },
     "/auth/register": {
       "post": {
         "operationId": "register",
         "security": [],
-        "summary": "Create ordinary reporting account and log in",
-        "description": "Validate name, email and password. Server assigns teacher role unconditionally; ignore/reject any submitted role. Technician/admin accounts are provisioned by school administrator, never by public registration. Hash passwords server-side with a maintained password-hashing library. Rate-limit registration/login. Return fresh opaque access token and full current user.",
+        "summary": "Vytvořit účet",
+        "description": "Přijme jméno, e-mail a heslo o délce 10–128 znaků. Server přiřadí teacher a vrátí přihlášenou relaci. Roli technika nelze získat veřejnou registrací.",
         "requestBody": {
           "required": true,
           "content": {
@@ -760,13 +1267,18 @@
                     "maxLength": 128
                   }
                 }
+              },
+              "example": {
+                "name": "Jan Novák",
+                "email": "ucitel@example.com",
+                "password": "UkazkoveHeslo123!"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Token stored in sessionStorage. Use short server expiry, e.g. 1 hour.",
+            "description": "Záznam byl vytvořen.",
             "content": {
               "application/json": {
                 "schema": {
@@ -784,51 +1296,91 @@
                       "$ref": "#/components/schemas/User"
                     }
                   }
+                },
+                "example": {
+                  "accessToken": "EXAMPLE_TOKEN_NOT_VALID_FOR_LOGIN",
+                  "user": {
+                    "id": "usr-001",
+                    "name": "Jan Novák",
+                    "email": "ucitel@example.com",
+                    "role": "teacher"
+                  }
                 }
               }
             }
           },
           "409": {
-            "description": "Email already registered",
+            "description": "Účet s tímto e-mailem již existuje.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "EMAIL_EXISTS",
+                    "message": "Účet s tímto e-mailem již existuje."
+                  }
                 }
               }
             }
           },
           "422": {
-            "description": "Validation failed; error.fields maps input names to messages",
+            "description": "Chyba vyplněných údajů.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Zkontrolujte vyplněné údaje.",
+                    "fields": {
+                      "email": "Zadejte platný e-mail.",
+                      "password": "Heslo musí mít alespoň 10 znaků."
+                    }
+                  }
                 }
               }
             }
           },
           "429": {
-            "description": "Too many requests; wait before retrying.",
+            "description": "Příliš mnoho požadavků. Zkuste to později.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Příliš mnoho požadavků. Po chvíli to zkuste znovu."
+                  }
                 }
               }
             }
           },
           "503": {
-            "description": "API unavailable",
+            "description": "Server API je dočasně nedostupný.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "message": "API je dočasně nedostupné. Zkuste to později."
+                  }
                 }
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Účty"
+        ]
       }
     }
   },
@@ -837,7 +1389,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Opaque token from partner API, not an API key embedded in client source."
+        "description": "Náhodný token vydaný skutečným API po přihlášení nebo registraci. Ukázkový token v této dokumentaci není platný. Pro pouhé čtení příkladů autorizace není potřeba."
       }
     },
     "schemas": {
@@ -871,7 +1423,8 @@
               "admin"
             ]
           }
-        }
+        },
+        "description": "Vlastní profil přihlášeného uživatele; není součástí veřejné reference autora."
       },
       "Status": {
         "type": "string",
@@ -972,7 +1525,7 @@
           "photoUrl": {
             "type": "string",
             "nullable": true,
-            "description": "HTTPS URL or path relative to the API base. null without photo. Use signed URLs or non-sensitive public images: img does not send bearer headers. Never return filesystem paths or data URLs. Localhost HTTP is permitted in development."
+            "description": "null bez fotografie, jinak URL obrázku nebo cesta relativní k API. Příklad /media/ukazkova-zavada.jpg je pouze ukázka, ne soubor přiložený k dokumentaci. Obrázek se načítá bez Authorization; neveřejné fotografie vyžadují podepsanou URL."
           },
           "createdAt": {
             "type": "string",
@@ -985,7 +1538,7 @@
           "openedAt": {
             "type": "string",
             "format": "date-time",
-            "description": "Creation time; reset on reopening. Client SLA starts here."
+            "description": "Čas vytvoření nebo posledního opětovného otevření. Od něj klient počítá cílový termín opravy."
           },
           "history": {
             "type": "array",
@@ -1015,7 +1568,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Úplná závada vracená serverem; historie je seřazena od nejstarší události."
       },
       "Error": {
         "type": "object",
@@ -1067,8 +1621,19 @@
             "minLength": 1,
             "maxLength": 100
           }
-        }
+        },
+        "description": "Veřejná reference uživatele: pouze ID a jméno, bez e-mailu a role."
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Účty",
+      "description": "Registrace, přihlášení, aktuální uživatel a odhlášení."
+    },
+    {
+      "name": "Závady",
+      "description": "Veřejný přehled závad, nové hlášení a průběh opravy."
+    }
+  ]
 }
